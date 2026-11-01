@@ -29,7 +29,7 @@ TrainIQ/
 ├── app.js                ← App-Logik (ausgelagert)
 ├── style.css             ← Styles (ausgelagert)
 ├── favicon.svg           ← App-Icon
-├── Start-Dashboard.bat   ← Lokaler Start auf PC (http://localhost:8765)
+├── Start-Dashboard.bat   ← Lokaler Start auf PC (http://localhost:8766)
 ├── CLAUDE.md             ← Diese Datei
 ├── cowork/               ← Trainingscoach-Material für Claude Cowork
 │   ├── athletenprofil.md
@@ -48,7 +48,7 @@ TrainIQ/
 
 ## Zugriff
 
-- **PC**: Doppelklick auf `Start-Dashboard.bat` → öffnet http://localhost:8765
+- **PC**: Doppelklick auf `Start-Dashboard.bat` → öffnet http://localhost:8766
 - **iPad/überall**: GitHub Pages, live auf https://user-tjw.github.io/training-board/
 
 ## App-Zugangsdaten

@@ -1326,13 +1326,16 @@ function buildWeekCalendar(weekStart, weekActs) {
   // Geplante Minuten pro Typ (Summe über alle 7 Tage) — Marker im selben Balken, keine eigene Anzeige
   const plannedMinByType = {};
   byDay.forEach(d => visiblePlanSessionsFor(d).forEach(s => { if (s.min) plannedMinByType[s.type] = (plannedMinByType[s.type]||0) + s.min; }));
+  const typeKm = {};
+  weekActs.forEach(a => { const t = normalizeType(a.type); typeKm[t] = (typeKm[t]||0) + (a.distance||0)/1000; });
   const maxTypeT = Math.max(1, ...Object.values(typeTotals));
   const typeHBars = Object.entries(typeTotals).map(([t,s]) => {
     const color = TYPE_COLORS[t] || '#94a3b8';
     const targetH = plan.byType?.[t];
     const istH = (s/3600).toFixed(1);
     const pct = targetH ? Math.min(100, Math.round(s/(targetH*3600)*100)) : Math.round(s/maxTypeT*100);
-    const label = targetH ? `${istH}/${targetH}h` : `${istH}h`;
+    const kmPart = (t === 'Laufen' || t === 'Rad') ? `<span class="week-cal-hbar-km">${(typeKm[t]||0).toFixed(1)} km</span>` : '';
+    const label = (targetH ? `${istH}/${targetH}h` : `${istH}h`) + kmPart;
     const title = targetH ? `${t}: ${formatDur(s)} von ${targetH} h Soll` : `${t}: ${formatDur(s)}`;
     // dünner Marker: wo läge der Balken, wenn alle geplanten Minuten dieses Typs absolviert wären
     const plannedMin = plannedMinByType[t];
