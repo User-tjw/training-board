@@ -2714,6 +2714,14 @@ function chatMessageHtml(m) {
     </div>`;
 }
 
+// Enter sendet, Umschalt+Enter macht einen Zeilenumbruch. Während eines laufenden Sendens (Button
+// gesperrt) wird nicht erneut gesendet.
+function chatInputKeydown(e) {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  if (!document.getElementById('morgenCheckChatSendBtn').disabled) sendMorgenCheckMessage();
+}
+
 // Lässt das Eingabefeld mit dem Inhalt mitwachsen statt selbst zu scrollen — sonst hätte das Feld
 // neben der Scrollbar des .chat-block (Verlauf+Eingabe) noch eine eigene, native Textarea-Scrollbar.
 function autosizeChatInput(el) {

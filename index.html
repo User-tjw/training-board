@@ -423,7 +423,7 @@
       <label class="setup-label">Notiz / Nachricht ans Trainer-Team</label>
       <div class="chat-block">
         <div id="morgenCheckChatList" style="display:flex;flex-direction:column;gap:8px;padding:8px 8px 0"></div>
-        <textarea class="note-textarea chat-block-input" id="morgenCheckChatInput" oninput="autosizeChatInput(this)" placeholder="Wie geht's dir heute…&#10;&#10;Erster Klick auf Senden schickt das zusammen mit den aktuellen Werten automatisch an den Head Coach."></textarea>
+        <textarea class="note-textarea chat-block-input" id="morgenCheckChatInput" oninput="autosizeChatInput(this)" onkeydown="chatInputKeydown(event)" placeholder="Wie geht's dir heute…&#10;&#10;Erster Klick auf Senden schickt das zusammen mit den aktuellen Werten automatisch an den Head Coach."></textarea>
       </div>
       <div class="setup-error" id="morgenCheckChatError" style="display:none"></div>
     </div>
@@ -845,6 +845,6 @@
 <!-- Eigenes Datumsauswahl-Popover (statt nativem Kalender), damit ein "Heute"-Feld möglich ist -->
 <div id="datePickerPopover" class="date-picker-pop" style="display:none"></div>
 
-<script src="app.js?v=20261216c"></script>
+<script src="app.js?v=20261216d"></script>
 </body>
 </html>
