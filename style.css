@@ -271,7 +271,8 @@
     .mc-links { display:flex; justify-content:space-between; gap:12px; margin-top:8px; }
     .mc-link { background:none; border:none; color:var(--text2); font-family:var(--font); font-size:13px; cursor:pointer; padding:8px 0; }
     .mc-link:hover { color:var(--accent); }
-    .mc-link-danger, .mc-link-danger:hover { color:var(--red); margin-left:auto; }
+    .mc-link-danger, .mc-link-danger:hover { color:var(--red); }
+    .mc-link:first-child { margin-right:auto; }
     /* Aktivitäten-Modal: Kennzahlen als reguläre setup-input-Felder (Load nur Anzeige, Rest editierbar) */
     .activity-stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:10px 12px; }
     .activity-stats .setup-input:disabled { color:var(--text2); }

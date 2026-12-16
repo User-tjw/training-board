@@ -2748,7 +2748,34 @@ function renderMorgenCheckChat() {
   const input = document.getElementById('morgenCheckChatInput');
   input.dataset.intro = input.dataset.intro || input.placeholder;
   input.placeholder = msgs.length ? 'Antworten…' : input.dataset.intro;
+  document.getElementById('morgenCheckUndoBtn').style.display = msgs.some(m => m.role === 'user') ? 'block' : 'none';
   scrollMorgenCheckChatToEnd();
+}
+
+// Entfernt im geöffneten Tag die letzte eigene Nachricht samt allen Antworten darauf (Head Coach
+// und ggf. Spezialist) — z.B. nach Tippfehlern oder abgebrochenen Antworten.
+async function deleteLastChatExchange() {
+  const msgs = chatMessagesForDate(_noteEditorDate);
+  const start = msgs.map(m => m.role).lastIndexOf('user');
+  if (start < 0 || !confirm('Letzte Nachricht samt Antwort löschen?')) return;
+  const doomed = msgs.slice(start);
+  const ids = new Set(doomed.map(m => m.id));
+  const btn = document.getElementById('morgenCheckUndoBtn');
+  const sendBtn = document.getElementById('morgenCheckChatSendBtn');
+  const errEl = document.getElementById('morgenCheckChatError');
+  errEl.style.display = 'none';
+  btn.disabled = sendBtn.disabled = true;
+  try {
+    for (const monthKey of new Set(doomed.map(m => m._monthKey))) {
+      await updateChatMonth(monthKey, list => list.filter(m => !ids.has(m.id)), 'Chat: letzten Austausch gelöscht');
+    }
+    renderMorgenCheckChat();
+  } catch(e) {
+    errEl.textContent = 'Fehler beim Löschen: ' + e.message;
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = sendBtn.disabled = false;
+  }
 }
 
 // Falls das Morgen-Check-Modal gerade offen ist, wenn ein Hintergrund-Ladevorgang durchläuft
