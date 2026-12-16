@@ -61,6 +61,9 @@ const ICU_TYPE_LABELS = {
 // Ausrüstungsdaten kommen nicht mit jeder Anfrage im Kontext-Block mit (tokensparsam), sondern
 // werden nur bei Bedarf per Tool-Use live aus training-notes/settings/equipment.json gezogen —
 // dieselbe Datei, die die App über saveEquipmentToGH()/syncEquipmentFromGH() pflegt (siehe app.js).
+// Denken zählt beim Modell mit in max_tokens — zu knapp bemessen bricht die Antwort mitten im Satz ab.
+const MAX_TOKENS = 4096;
+
 const TOOLS = [{
   name: 'get_equipment_status',
   description: 'Liefert Thomas\' aktuelle Sportausrüstung (Räder, Schuhe, Verschleißteile) inkl. bisheriger Laufleistung, Kettenkilometer und Nutzungsdauer. Nur aufrufen, wenn die Frage sich konkret auf Ausrüstung, Material, Verschleiß, Wartung oder Rotation bezieht.',
@@ -171,7 +174,7 @@ async function chatWithTrainer({ persona, context, history, message, apiKey }) {
     const messages = buildMessages(history, message);
 
     let response = await client.messages.create({
-      model: 'claude-sonnet-5', max_tokens: 700, system, tools: TOOLS, messages,
+      model: 'claude-sonnet-5', max_tokens: MAX_TOKENS, system, tools: TOOLS, messages,
     });
 
     if (response.stop_reason === 'tool_use') {
@@ -186,7 +189,7 @@ async function chatWithTrainer({ persona, context, history, message, apiKey }) {
       }
       messages.push({ role: 'user', content: toolResults });
       response = await client.messages.create({
-        model: 'claude-sonnet-5', max_tokens: 700, system, messages,
+        model: 'claude-sonnet-5', max_tokens: MAX_TOKENS, system, messages,
       });
     }
 

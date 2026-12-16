@@ -2736,6 +2736,10 @@ function renderMorgenCheckChat() {
   listEl.innerHTML = msgs.map(chatMessageHtml).join('');
   // Ohne Gespräch kein Leerraum über dem Eingabefeld
   listEl.style.display = msgs.length ? 'flex' : 'none';
+  // Die Erklärung im Eingabefeld braucht es nur vor der ersten Nachricht
+  const input = document.getElementById('morgenCheckChatInput');
+  input.dataset.intro = input.dataset.intro || input.placeholder;
+  input.placeholder = msgs.length ? 'Antworten…' : input.dataset.intro;
   scrollMorgenCheckChatToEnd();
 }
 
