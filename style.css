@@ -231,7 +231,7 @@
     /* Morgen-Check: Verlauf und Eingabefeld in EINEM gemeinsamen Rahmen statt zweier getrennter
        Kästen — sie teilen sich auch EINE Scrollbar (das ganze .chat-block scrollt gemeinsam),
        statt je eine eigene zu haben. Der Senden-Button liegt bewusst NICHT hier drin, sondern
-       unten in der Button-Reihe bei Beenden/Abbrechen (siehe #noteEditorChatSection). */
+       unten in der Button-Reihe neben Beenden. */
     .chat-block { border:1px solid var(--border); border-radius:8px; background:var(--bg); max-height:48vh; overflow-y:auto; }
     .chat-block .note-textarea { border:none; border-radius:0; resize:none; overflow:hidden; }
     .chat-block .note-textarea:focus { border-color:transparent; }
@@ -261,7 +261,17 @@
     #noteEditorModal .setup-field { margin-bottom:11px; }
     #noteEditorModal .note-textarea { min-height:96px; }
     #noteEditorModal .modal { padding:22px 26px; max-height:90vh; }
-    #noteEditorModal h3 { margin-bottom:12px; }
+    #noteEditorModal h3 { margin-bottom:2px; }
+    .mc-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; }
+    .mc-date { font-size:11px; color:var(--text2); font-family:var(--mono); }
+    .mc-close { background:none; border:none; color:var(--text2); font-size:16px; cursor:pointer; padding:4px 8px; margin:-4px -8px 0 0; border-radius:6px; }
+    .mc-close:hover { background:var(--bg3); color:var(--text); }
+    .mc-actions { display:flex; gap:10px; margin-top:14px; }
+    .mc-actions .btn, .mc-actions .setup-btn { flex:1; margin:0; padding:12px; font-size:14px; }
+    .mc-links { display:flex; justify-content:space-between; gap:12px; margin-top:8px; }
+    .mc-link { background:none; border:none; color:var(--text2); font-family:var(--font); font-size:13px; cursor:pointer; padding:8px 0; }
+    .mc-link:hover { color:var(--accent); }
+    .mc-link-danger, .mc-link-danger:hover { color:var(--red); margin-left:auto; }
     /* Aktivitäten-Modal: Kennzahlen als reguläre setup-input-Felder (Load nur Anzeige, Rest editierbar) */
     .activity-stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:10px 12px; }
     .activity-stats .setup-input:disabled { color:var(--text2); }

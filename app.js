@@ -1096,7 +1096,7 @@ async function loadNotesInBackground() {
 function openMorgenCheckFromLink() {
   if (location.hash !== '#morgencheck') return;
   history.replaceState(null, '', location.pathname + location.search);
-  if (ghToken && ghRepo) openNoteEditor(); else openDayNoteEditor();
+  openNoteEditor();
 }
 
 // Lädt nach dem schnellen ersten Render den vollen Zeitraum nach (für "Alle"/365-Ansicht und Jahres-Historie).
@@ -1926,13 +1926,9 @@ function splitTrainerSections(text) {
   return sections.map(s => ({ trainer: s.trainer, body: s.lines.join('\n').trim() })).filter(s => s.body);
 }
 
-// ─── Tagesnotizen lokal (Fallback ohne GitHub) ────────────────────────────────
-
-let _localDayNotes = JSON.parse(localStorage.getItem('tb_day_notes') || '[]');
-
-function saveLocalDayNotes() {
-  localStorage.setItem('tb_day_notes', JSON.stringify(_localDayNotes));
-}
+// ─── Alte lokale Tagesnotizen ─────────────────────────────────────────────────
+// Der lokale Editor (ohne GitHub) ist entfernt. Vorhandene Einträge werden nur noch gelesen.
+const _localDayNotes = JSON.parse(localStorage.getItem('tb_day_notes') || '[]');
 
 // Tagesnotiz (GitHub oder lokal) zu einem Datum (JJJJ-MM-TT) — trägt u.a. Schlafqualität (mood).
 // Trainer-Zusammenfassungen (type:'trainer-summary') zählen bewusst nicht als "die" Tagesnotiz,
@@ -2725,12 +2721,10 @@ function autosizeChatInput(el) {
   el.style.height = el.scrollHeight + 'px';
 }
 
-// Verlauf + Senden-Button ein-/ausblenden (Chat braucht GitHub-Sync) — beide zusammen, damit im
-// lokalen Modus nur das Eingabefeld als reine Notiz übrig bleibt, ohne halbes Chat-UI drumherum.
-function setMorgenCheckChatVisible(visible) {
-  document.getElementById('morgenCheckChatList').style.display = visible ? 'flex' : 'none';
-  // 'contents' statt 'block', damit der Senden-Button in der Flex-Reihe mit Beenden/Abbrechen bleibt
-  document.getElementById('noteEditorChatSection').style.display = visible ? 'contents' : 'none';
+// Verlauf und Eingabe scrollen gemeinsam im .chat-block — ans Ende, damit Neuestes + Eingabe sichtbar sind
+function scrollMorgenCheckChatToEnd() {
+  const block = document.getElementById('morgenCheckChatList').parentElement;
+  block.scrollTop = block.scrollHeight;
 }
 
 // Chat-Fenster im Morgen-Check-Modal: zeigt nur das Gespräch des gerade geöffneten Tages
@@ -2739,10 +2733,10 @@ function renderMorgenCheckChat() {
   const listEl = document.getElementById('morgenCheckChatList');
   if (!listEl || !_noteEditorDate) return;
   const msgs = chatMessagesForDate(_noteEditorDate);
-  listEl.innerHTML = msgs.length
-    ? msgs.map(chatMessageHtml).join('')
-    : `<div class="loading">Noch kein Gespräch für diesen Tag.</div>`;
-  listEl.scrollTop = listEl.scrollHeight;
+  listEl.innerHTML = msgs.map(chatMessageHtml).join('');
+  // Ohne Gespräch kein Leerraum über dem Eingabefeld
+  listEl.style.display = msgs.length ? 'flex' : 'none';
+  scrollMorgenCheckChatToEnd();
 }
 
 // Falls das Morgen-Check-Modal gerade offen ist, wenn ein Hintergrund-Ladevorgang durchläuft
@@ -3306,8 +3300,6 @@ async function confirmPlanImport() {
   }
 }
 
-let _noteEditorLocalMode = false;
-let _editingLocalNoteId = null;
 let _noteEditorDate = null;
 let _noteEditorTitle = 'Morgenbericht';
 // Sobald die erste Chat-Nachricht des Tages raus ist, hält dieses Feld den dabei verwendeten
@@ -3317,8 +3309,6 @@ let _noteEditorSavedBody = null;
 
 function openNoteEditor(dateStr) {
   if (!ghToken || !ghRepo) { openSettingsModal(); return; }
-  _noteEditorLocalMode = false;
-  _editingLocalNoteId = null;
   const targetDate = dateStr || fmtDate(new Date());
   const existing = _notes.find(n => n.type !== 'trainer-summary' && n.date && n.date.slice(0,10) === targetDate);
   _editingNote = existing ? { filename: existing.filename, sha: existing.sha, date: existing.date } : null;
@@ -3329,15 +3319,12 @@ function openNoteEditor(dateStr) {
   renderMoodPicker(existing ? existing.mood : null, 'moodPicker');
 
   document.getElementById('noteEditorError').style.display = 'none';
-  document.getElementById('localDayNotesSection').style.display = 'none';
   // Löschen-Button nur bei bestehender Notiz zeigen
   document.getElementById('noteEditorDeleteBtn').style.display = existing ? 'block' : 'none';
-  // Team-Chat lebt jetzt hier: nur im GitHub-Modus verfügbar (Chat braucht denselben GH-Sync),
-  // gefiltert auf das Gespräch dieses Tages (siehe chatMessagesForDate). War für diesen Tag schon
+  // Team-Chat lebt jetzt hier, gefiltert auf das Gespräch dieses Tages (siehe chatMessagesForDate). War für diesen Tag schon
   // eine erste Nachricht raus, bleibt das Feld für Follow-ups leer statt die alte Notiz erneut
   // hineinzuschreiben — die alte Notiz ist dann bereits über _noteEditorSavedBody gesichert.
   const hasSentToday = chatMessagesForDate(targetDate).some(m => m.role === 'user');
-  setMorgenCheckChatVisible(true);
   document.getElementById('morgenCheckChatInput').value = hasSentToday ? '' : (existing ? existing.body : '');
   _noteEditorSavedBody = hasSentToday ? (existing ? existing.body : '') : null;
   document.getElementById('morgenCheckChatError').style.display = 'none';
@@ -3345,73 +3332,14 @@ function openNoteEditor(dateStr) {
   document.getElementById('noteEditorModal').style.display = 'flex';
   // scrollHeight ist erst nach dem Sichtbarwerden des Modals korrekt messbar
   autosizeChatInput(document.getElementById('morgenCheckChatInput'));
-}
-
-function openDayNoteEditor(localNoteId) {
-  if (ghToken && ghRepo) {
-    openNoteEditor();
-    return;
-  }
-  _editingNote = null;
-  _noteEditorLocalMode = true;
-  _editingLocalNoteId = localNoteId || null;
-  _noteEditorSavedBody = null;
-  const n = localNoteId ? _localDayNotes.find(x => x.id === localNoteId) : null;
-  _noteEditorDate = n ? n.date.slice(0,10) : fmtDate(new Date());
-  _noteEditorTitle = n ? n.title : 'Morgenbericht';
-  document.getElementById('noteEditorHeading').textContent = n ? '✎ Morgen-Check bearbeiten' : '✎ Morgen-Check';
-  document.getElementById('noteEditorModalDate').textContent = new Date(_noteEditorDate + 'T00:00').toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
-  document.getElementById('morgenCheckChatInput').value = n ? n.body : '';
-  renderMoodPicker(n ? n.mood : null, 'moodPicker');
-  document.getElementById('noteEditorError').style.display = 'none';
-  document.getElementById('localDayNotesSection').style.display = 'block';
-  // Lokaler Modus hat eigene Löschliste unten — Editor-Löschbutton hier aus
-  document.getElementById('noteEditorDeleteBtn').style.display = 'none';
-  // Chat braucht GitHub-Sync — im lokalen Modus (kein ghToken) ausgeblendet, das Textfeld
-  // darüber bleibt als einziges Eingabefeld die reine Notiz.
-  setMorgenCheckChatVisible(false);
-  renderLocalDayNotesList();
-  document.getElementById('noteEditorModal').style.display = 'flex';
-  autosizeChatInput(document.getElementById('morgenCheckChatInput'));
+  scrollMorgenCheckChatToEnd();
 }
 
 function closeNoteEditor() {
   document.getElementById('noteEditorModal').style.display = 'none';
   _editingNote = null;
-  _noteEditorLocalMode = false;
   _noteEditorSavedBody = null;
-  _editingLocalNoteId = null;
   _noteEditorDate = null;
-}
-
-function renderLocalDayNotesList() {
-  const el = document.getElementById('localDayNotesList');
-  if (!el) return;
-  if (_localDayNotes.length === 0) { el.innerHTML = '<div class="setup-hint">Noch keine Einträge.</div>'; return; }
-  el.innerHTML = _localDayNotes.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(n => `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:6px">
-      <div style="display:flex;align-items:center;gap:10px;color:var(--text2)">
-        ${moodIcon(n.mood || 3, 20)}
-        <div>
-          <div class="mono" style="font-size:10px">${new Date(n.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</div>
-          <div style="font-size:12px;color:var(--text)">${escHtml((n.body||'').slice(0,60)) || '<span style="color:var(--text2)">(keine Notiz)</span>'}</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:6px">
-        <button class="btn" style="padding:4px 8px" onclick="openDayNoteEditor(${n.id})" title="Bearbeiten">✎</button>
-        <button class="btn" style="padding:4px 8px;color:var(--red);border-color:var(--red)" onclick="deleteLocalDayNote(${n.id})" title="Löschen">✕</button>
-      </div>
-    </div>`
-  ).join('');
-}
-
-function deleteLocalDayNote(id) {
-  if (!confirm('Eintrag wirklich löschen?')) return;
-  _localDayNotes = _localDayNotes.filter(n => n.id !== id);
-  saveLocalDayNotes();
-  renderLocalDayNotesList();
-  refreshCockpitMoodTile();
-  renderFromCache();
 }
 
 async function saveNoteEditor() {
@@ -3420,27 +3348,12 @@ async function saveNoteEditor() {
   // schon wieder leer — dann zählt der beim Senden gesicherte Text, nicht das leere Feld.
   const body    = _noteEditorSavedBody != null ? _noteEditorSavedBody : document.getElementById('morgenCheckChatInput').value.trim();
   const dateVal = _noteEditorDate || fmtDate(new Date());
-  const existing = _editingNote || (_editingLocalNoteId ? _localDayNotes.find(x => x.id === _editingLocalNoteId) : null);
-  const timeVal  = existing && existing.date ? existing.date.slice(11, 16) : nowLocalISO().slice(11, 16);
+  const timeVal  = _editingNote && _editingNote.date ? _editingNote.date.slice(11, 16) : nowLocalISO().slice(11, 16);
   const date     = dateVal + 'T' + timeVal;
   const moodSel = document.getElementById('moodPicker').dataset.selected;
   const mood    = moodSel ? parseInt(moodSel) : null;
   const errEl   = document.getElementById('noteEditorError');
   errEl.style.display = 'none';
-
-  if (_noteEditorLocalMode) {
-    if (_editingLocalNoteId) {
-      const n = _localDayNotes.find(x => x.id === _editingLocalNoteId);
-      if (n) { n.title = title; n.body = body; n.date = date; n.mood = mood; }
-    } else {
-      _localDayNotes.unshift({ id: Date.now(), trainer: 'head-coach', title, body, date, mood });
-    }
-    saveLocalDayNotes();
-    closeNoteEditor();
-    refreshCockpitMoodTile();
-    renderFromCache();
-    return;
-  }
 
   const content  = buildNoteContent(body, 'journal', title, date, mood);
   const filename = _editingNote ? _editingNote.filename : `${Date.now()}-journal.md`;
@@ -3513,7 +3426,7 @@ async function copyNoteForClaude() {
   try {
     await navigator.clipboard.writeText(buildMorgenCheckLines().join('\n'));
     btn.textContent = '✓ Kopiert!';
-    setTimeout(() => { btn.textContent = '✦ Morgen-Check + Notiz für Claude kopieren'; }, 2500);
+    setTimeout(() => { btn.textContent = '✦ Für Claude kopieren'; }, 2500);
   } catch(e) { alert('Kopieren fehlgeschlagen.'); }
 }
 

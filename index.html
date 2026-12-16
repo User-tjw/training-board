@@ -10,7 +10,7 @@
   <!-- ?v=Datum als Cache-Buster: GitHub Pages cached app.js/style.css 10min ohne Revalidierung.
        Bei jeder Änderung an app.js oder style.css hier UND unten beim <script>-Tag das Datum
        auf den aktuellen Tag hochziehen, sonst bekommen Nutzer bis zu 10min alten Code. -->
-  <link rel="stylesheet" href="style.css?v=20261101b">
+  <link rel="stylesheet" href="style.css?v=20261216b">
 </head>
 <body>
 
@@ -167,7 +167,7 @@
             <option value="90">90 Tage</option>
             <option value="365">Alle</option>
           </select>
-          <button class="btn" onclick="openDayNoteEditor()" title="Morgen-Check / Schlafqualität">✎ Morgen-Check</button>
+          <button class="btn" onclick="openNoteEditor()" title="Morgen-Check / Schlafqualität">✎ Morgen-Check</button>
         </div>
       </div>
     </div>
@@ -406,17 +406,19 @@
      Morgen-Check erfasst das Tagesgesamtbild (Training + Planung) — Wellness/Aktivitäten laufen separat. -->
 <div class="modal-overlay" id="noteEditorModal" style="display:none" onclick="if(event.target===this)closeNoteEditor()">
   <div class="modal modal-wide">
-    <h3 id="noteEditorHeading">Morgen-Check</h3>
-    <div id="noteEditorModalDate" style="font-size:11px;color:var(--text2);font-family:var(--mono);margin:4px 0 0"></div>
+    <div class="mc-header">
+      <div>
+        <h3 id="noteEditorHeading">Morgen-Check</h3>
+        <div id="noteEditorModalDate" class="mc-date"></div>
+      </div>
+      <button class="mc-close" onclick="closeNoteEditor()" title="Schließen ohne Speichern" aria-label="Schließen">✕</button>
+    </div>
     <div class="setup-field">
       <label class="setup-label">Schlafqualität (optional)</label>
       <div class="mood-picker" id="moodPicker"></div>
     </div>
-    <!-- Team-Chat, ins Morgen-Check-Modal integriert: Verlauf (nur GitHub-Modus, gefiltert auf das
-         Gespräch dieses Tages, siehe chatMessagesForDate() in app.js), Eingabefeld und Senden-Button
-         bilden zusammen EINEN durchgehenden Chat-Block statt zweier getrennter Kästen. Im lokalen
-         Modus (kein ghToken) bleibt nur das Eingabefeld als reine Notiz übrig (per JS in
-         openNoteEditor()/openDayNoteEditor() ein-/ausgeblendet). -->
+    <!-- Team-Chat, ins Morgen-Check-Modal integriert: Verlauf (Gespräch dieses Tages, siehe
+         chatMessagesForDate() in app.js) und Eingabefeld bilden EINEN durchgehenden Chat-Block. -->
     <div class="setup-field">
       <label class="setup-label">Notiz / Nachricht ans Trainer-Team</label>
       <div class="chat-block">
@@ -426,21 +428,16 @@
       <div class="setup-error" id="morgenCheckChatError" style="display:none"></div>
     </div>
 
-    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
-      <div id="noteEditorChatSection" style="display:contents">
-        <button class="setup-btn" style="flex:1;margin-top:0" id="morgenCheckChatSendBtn" onclick="sendMorgenCheckMessage()">Senden</button>
-      </div>
-      <button class="setup-btn" style="flex:1;margin-top:0" onclick="saveNoteEditor()">Beenden</button>
-      <button class="btn" style="flex:1;padding:12px;font-size:14px" onclick="closeNoteEditor()">Abbrechen</button>
-      <button id="copyNoteBtn" class="btn" style="flex-basis:100%;padding:12px;font-size:14px" onclick="copyNoteForClaude()">✦ Morgen-Check + Notiz für Claude kopieren</button>
+    <div class="mc-actions">
+      <button class="btn" id="morgenCheckSaveBtn" onclick="saveNoteEditor()">Beenden</button>
+      <button class="setup-btn" id="morgenCheckChatSendBtn" onclick="sendMorgenCheckMessage()">Senden</button>
+    </div>
+    <div class="mc-links">
+      <button id="copyNoteBtn" class="mc-link" onclick="copyNoteForClaude()">✦ Für Claude kopieren</button>
       <!-- Löschen: nur sichtbar wenn eine BESTEHENDE Notiz bearbeitet wird (per JS in openNoteEditor ein-/ausgeblendet) -->
-      <button id="noteEditorDeleteBtn" class="btn" style="flex-basis:100%;padding:12px;font-size:14px;color:var(--red);border-color:var(--red);display:none" onclick="deleteEditingNote()">✕ Notiz löschen</button>
+      <button id="noteEditorDeleteBtn" class="mc-link mc-link-danger" style="display:none" onclick="deleteEditingNote()">Notiz löschen</button>
     </div>
     <div class="setup-error" id="noteEditorError">Fehler beim Speichern.</div>
-    <div id="localDayNotesSection" style="display:none;margin-top:20px;padding-top:14px;border-top:1px solid var(--border)">
-      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text2);margin-bottom:10px">Bisherige Einträge (nur lokal in diesem Browser)</div>
-      <div id="localDayNotesList"></div>
-    </div>
   </div>
 </div>
 
@@ -848,6 +845,6 @@
 <!-- Eigenes Datumsauswahl-Popover (statt nativem Kalender), damit ein "Heute"-Feld möglich ist -->
 <div id="datePickerPopover" class="date-picker-pop" style="display:none"></div>
 
-<script src="app.js?v=20261101a"></script>
+<script src="app.js?v=20261216b"></script>
 </body>
 </html>
